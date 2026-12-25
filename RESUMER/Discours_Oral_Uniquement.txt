@@ -1,0 +1,66 @@
+WEB INTELLIGENCE — CHATBOT DE RECHERCHE DE RÉPONSES
+DISCOURS ORAL DE RÉVISION
+
+INTRODUCTION GÉNÉRALE
+Bonjour Madame, bonjour à toutes et à tous. Nous allons vous présenter notre mini-projet de Web Intelligence, consacré à un chatbot de recherche de réponses. Notre objectif est de vous expliquer comment le système rapproche une question écrite des questions d’un corpus, puis renvoie la réponse associée. Nous présenterons le besoin, les données et les choix techniques, avant de montrer l’application, ses limites et les améliorations possibles.
+
+DIAPOSITIVE 1 — Mini-projet – Web Intelligence : chatbot de recherche de réponses
+Notre sujet est un chatbot de recherche de réponses. Il a été réalisé par Abdellah Ouadrib et Youssef Hassan Qasbi, sous l’encadrement de Madame Ennouni Assia, dans le cadre du module de traitement du langage naturel. Nous allons montrer comment une question écrite peut être rapprochée d’un corpus pour renvoyer une réponse adaptée.
+Transition : Pour commencer, voici le plan et le fil conducteur de notre présentation.
+
+DIAPOSITIVE 2 — Plan de la présentation
+Voici comment nous allons avancer. Nous commencerons par expliquer le besoin auquel répond le projet et ses objectifs. Nous présenterons ensuite l’architecture et les données utilisées. Puis nous détaillerons le prétraitement, TF-IDF et la similarité cosinus. Nous montrerons enfin comment la requête passe dans l’application web, avant de terminer par les limites et les améliorations possibles. Le parcours complet part donc d’une question utilisateur et aboutit à une réponse sélectionnée dans le corpus.
+Transition : Pour comprendre les choix techniques, commençons par le besoin auquel le système répond.
+
+DIAPOSITIVE 3 — Contexte et problématique
+Le problème que nous cherchons à résoudre est simple à formuler. Un utilisateur pose une question, mais il ne l’écrit pas forcément avec les mêmes mots que ceux de la base. Le chatbot doit donc comparer la demande aux formulations qu’il connaît. Il choisit ensuite la question la plus proche et renvoie sa réponse. La difficulté principale est de reconnaître des formulations proches sans supposer que les phrases sont identiques.
+Transition : Cette problématique nous conduit aux objectifs fonctionnels et techniques du projet.
+
+DIAPOSITIVE 4 — Objectifs du projet
+Les objectifs couvrent toute la chaîne de traitement. D’abord, le système s’appuie sur un corpus de questions et de réponses. Ensuite, spaCy prépare les textes, puis TF-IDF les représente sous forme numérique. La similarité cosinus sert à trouver la question la plus proche. Flask permet de rendre ce moteur accessible depuis une application web. Enfin, les échanges entre le serveur et l’interface sont structurés en JSON. Il faut retenir que le chatbot retrouve une réponse déjà écrite dans le corpus : il ne crée pas librement du texte comme un modèle génératif.
+Transition : Ces objectifs sont répartis entre plusieurs modules qui communiquent entre eux.
+
+DIAPOSITIVE 5 — Architecture générale
+Sur ce schéma, suivons la question de gauche à droite. L’utilisateur la saisit dans l’interface web. Flask reçoit la demande et la transmet au moteur de traitement du langage naturel. Le moteur consulte les données du fichier CSV. Au démarrage, il a déjà chargé le modèle français de spaCy et calculé les vecteurs TF-IDF du corpus. Il compare alors la nouvelle question aux questions enregistrées. La meilleure correspondance fournit la réponse, qui repart vers l’interface sous forme de JSON. Les deux modules ont donc des rôles distincts : Flask gère la requête web, et le moteur NLP effectue la recherche textuelle.
+Transition : La qualité de cette architecture dépend aussi du contenu et de l’organisation des données.
+
+DIAPOSITIVE 6 — Données utilisées
+Le moteur s’appuie sur un fichier appelé knowledge_base.csv. Chaque ligne associe une question à une réponse. La base contient 5 490 lignes et autant de questions distinctes, mais seulement 122 réponses différentes : 61 définitions et 61 exemples de code. En moyenne, chaque réponse correspond à environ 45 formulations. Cela permet de couvrir plusieurs manières de demander une même information. Les lignes où la question ou la réponse est absente sont ignorées par le code. La base est donc une partie essentielle du chatbot : si une formulation ou une réponse n’y figure pas, le système aura plus de difficulté à la retrouver.
+Transition : Avant de comparer les textes, le programme les normalise avec un prétraitement linguistique.
+
+DIAPOSITIVE 7 — Prétraitement du langage naturel
+Avant la recherche, le chatbot prépare les questions. Il transforme d’abord le texte en chaîne, puis le modèle français de spaCy l’analyse. Le programme retire ensuite la ponctuation et les mots très fréquents qui aident peu à distinguer le sujet. Il conserve les éléments alphabétiques, ramène les mots à leur forme de base et passe le tout en minuscules. Par exemple, la lemmatisation cherche à rapprocher différentes formes d’un même mot. Ce nettoyage réduit certaines variations, mais il a une limite importante : un terme technique comme HTML5 ou h1 peut être retiré parce qu’il contient un chiffre.
+Transition : Une fois nettoyées, les formulations doivent être converties en nombres pour être comparées.
+
+DIAPOSITIVE 8 — Représentation TF-IDF
+TF-IDF est une méthode qui transforme du texte en nombres. La partie TF tient compte de la fréquence d’un mot dans une question. La partie IDF augmente l’importance des termes plus rares dans l’ensemble de la base, car ils aident davantage à distinguer les sujets. Dans notre configuration, le vectoriseur considère à la fois les mots seuls et les groupes de deux mots. Cela correspond aux unigrammes et bigrammes. Les vecteurs de la base sont calculés une fois au lancement du système, puis réutilisés pour comparer les prochaines questions.
+Transition : Le vecteur de la question peut maintenant être comparé aux vecteurs déjà calculés.
+
+DIAPOSITIVE 9 — Recherche par similarité cosinus
+Après la vectorisation, le moteur compare le vecteur de la nouvelle question à ceux des questions de la base. La similarité cosinus mesure à quel point deux vecteurs vont dans une direction similaire. Le programme calcule un score pour chaque élément, puis retient le plus élevé. Si ce meilleur score est inférieur à 0,20, le chatbot demande à l’utilisateur de reformuler. Il faut bien distinguer ce score d’une probabilité : 0,20 ne veut pas dire que le système a vingt pour cent de chances d’avoir raison. C’est simplement la valeur de similarité utilisée par le code.
+Transition : Voyons maintenant comment ces étapes s’enchaînent lors d’une requête réelle.
+
+DIAPOSITIVE 10 — Fonctionnement d’une requête
+Cette diapositive résume le parcours complet d’une seule question. L’utilisateur l’envoie depuis l’interface. Flask reçoit le message au format JSON et vérifie qu’il est valide. Le moteur nettoie la question, la transforme en vecteur, puis la compare aux questions de la base. Il retient la meilleure correspondance et regarde son score. Si le score atteint le seuil prévu, la réponse associée est renvoyée. Si le score est trop faible, l’application invite l’utilisateur à reformuler. C’est le seuil qui relie le calcul mathématique à la décision visible par l’utilisateur.
+Transition : Cette logique de traitement est accessible au public par l’application web Flask.
+
+DIAPOSITIVE 11 — Application web du chatbot
+L’application web sert d’intermédiaire entre la personne et le moteur de recherche. Elle tourne ici en local, sur le port 5000. La route reçoit un objet JSON avec un champ appelé message. Le programme vérifie d’abord que la demande est correcte. Il peut signaler une requête invalide avec le code 400, ou indiquer qu’aucun mot utile n’a été trouvé. Si une correspondance est trouvée, il renvoie la réponse, le score arrondi à trois décimales et la question rapprochée. Si le score est trop faible, il invite à reformuler. Enfin, le code 500 signale une erreur interne au serveur.
+Transition : Passons à la capture de l’écran d’accueil pour voir ce que l’utilisateur découvre.
+
+DIAPOSITIVE 12 — Interface de l’application web
+Voici l’écran d’accueil de notre application. La capture montre qu’elle s’exécute sur l’adresse locale 127.0.0.1, port 5000. La barre latérale regroupe les commandes de navigation, comme Nouveau chat, Discussion et Historique. Au centre, un message de bienvenue invite l’utilisateur à poser une question dans le champ situé en bas de l’écran. Cette interface rend le moteur accessible sans que l’utilisateur ait besoin de manipuler directement le fichier de données ou le code.
+Transition : Voyons maintenant une interaction : la question envoyée et les réponses affichées.
+
+DIAPOSITIVE 13 — Exemple d’utilisation du chatbot
+Sur cette capture, l’utilisateur demande d’abord une explication de HTML5. Le chatbot répond par une définition de la structure d’une page web. Ensuite, l’utilisateur demande du code HTML, et l’application affiche un exemple. On peut y repérer les principales parties du document : la déclaration doctype, l’élément html, la zone head pour les informations de la page, puis body pour le contenu visible. Cet exemple illustre la capacité de la base à fournir des définitions et des exemples. La réponse affichée correspond au mécanisme de recherche et de sélection décrit précédemment.
+Transition : Cette démonstration permet aussi d’identifier les limites et les améliorations présentées ensuite.
+
+DIAPOSITIVE 14 — Limites et améliorations
+Le projet fonctionne, mais plusieurs limites restent à traiter. Premièrement, il ne peut répondre correctement que si le corpus couvre la demande. Deuxièmement, une paraphrase très différente peut être difficile à reconnaître avec une recherche fondée sur les termes. Le filtre alphabétique risque aussi d’écarter des termes techniques. Le seuil de 0,20 n’a pas encore été validé par des essais, et le projet ne dispose pas de jeu de test annoté ni de mesure chiffrée de ses performances. Pour progresser, nous proposons de regrouper la logique de recherche dans une seule fonction, de créer des tests avec réponses attendues, de régler le seuil à partir de ces essais et d’améliorer le traitement des termes techniques. Nous pourrons ensuite étudier des modèles sémantiques plus avancés.
+Transition : Pour conclure, récapitulons la chaîne réalisée et les suites envisageables.
+
+DIAPOSITIVE 15 — Conclusion et perspectives
+Pour conclure, nous avons réalisé une chaîne complète de recherche de réponses. Elle part d’un corpus, prépare les questions, les transforme avec TF-IDF, puis les compare avec la similarité cosinus. L’application Flask présente la réponse sélectionnée à l’utilisateur. Ce mini-projet constitue une base de travail pour un système de questions-réponses en français. Les prochaines étapes seraient d’évaluer les résultats avec des tests, d’enrichir le corpus, d’améliorer le prétraitement et d’étudier des modèles sémantiques.
+Transition : Merci pour votre attention. Nous sommes à votre disposition pour répondre à vos questions.
+

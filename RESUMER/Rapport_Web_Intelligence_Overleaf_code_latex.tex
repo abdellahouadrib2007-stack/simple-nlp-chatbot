@@ -1,0 +1,684 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,left=2.8cm,right=2.5cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{setspace}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{amsmath,amssymb}
+\usepackage{float}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\onehalfspacing
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{2}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{3em}
+
+\definecolor{bleu}{RGB}{29,63,96}
+\definecolor{griscode}{RGB}{247,248,250}
+\definecolor{grisfonce}{RGB}{90,90,90}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{griscode},
+  frame=single,
+  rulecolor=\color{bleu!35},
+  numbers=left,
+  numberstyle=\tiny\color{grisfonce},
+  numbersep=8pt,
+  breaklines=true,
+  breakatwhitespace=false,
+  columns=fullflexible,
+  showstringspaces=false,
+  keepspaces=true,
+  tabsize=4,
+  captionpos=b
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\nouppercase{\leftmark}}
+\fancyhead[R]{Web Intelligence}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\usepackage{graphicx}
+\begin{document}
+
+% À ajouter au préambule si nécessaire :
+\begin{titlepage}
+\centering
+\thispagestyle{empty}
+
+% Logo de l’établissement
+\noindent
+\begin{minipage}[c][2.5cm][c]{\textwidth}
+    \centering
+    \includegraphics[height=2.2cm]{EST.png}
+\end{minipage}
+\vspace{1cm}
+
+{\large Université Sultan Moulay Slimane\par}
+\vspace{0.2cm}
+{\large École Supérieure de Technologie de Khénifra\par}
+\vspace{0.2cm}
+{\large Filière Ingénierie des Données et Intelligence Artificielle\par}
+
+\vspace{1.5cm}
+\hrule height 1pt
+\vspace{0.5cm}
+
+{\Large\bfseries Rapport de mini-projet\par}
+\vspace{0.3cm}
+{\large Module : Traitement du Langage Naturel\par}
+
+\vspace{1.5cm}
+{\Huge\bfseries Web Intelligence\par}
+\vspace{0.4cm}
+{\LARGE Chatbot simple de recherche de réponses\par}
+
+\vspace{0.5cm}
+\hrule height 1pt
+\vfill
+
+\begin{tabular}{rl}
+\textbf{Réalisé par :} & Abdellah Ouadrib\\
+                       & Youssef Hassan Qasbi\\[0.5cm]
+\textbf{Encadrante :} & Mme Ennouni Assia\\[0.5cm]
+\textbf{Année universitaire :} & 2026--2027
+\end{tabular}
+
+\vfill
+{\large Khénifra\par}
+\end{titlepage}
+\pagenumbering{roman}
+
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+
+Ce rapport étudie le fonctionnement interne de Web Intelligence à partir des fichiers Python et du fichier de données fournis dans l’archive du projet. L’analyse porte sur le chargement et la validation du corpus, le prétraitement linguistique des questions, leur représentation par TF-IDF, le calcul de la similarité cosinus et la sélection de la réponse destinée à l’utilisateur.
+
+Le programme repose principalement sur deux modules Python. Le premier, \texttt{nlp\_engine.py}, charge le modèle français de spaCy, lit le fichier CSV au moyen de pandas, construit une colonne de questions prétraitées et ajuste un vectoriseur scikit-learn. Il contient également une fonction de réponse utilisable en mode console. Le second, \texttt{app.py}, initialise le serveur Flask et expose une route de traitement des questions. Cette route valide les données reçues, effectue la recherche dans la matrice TF-IDF, applique un seuil de similarité fixé à 0,20 et renvoie un objet JSON.
+
+Le fichier de connaissances analysé possède deux colonnes, \texttt{question} et \texttt{answer}, et contient 5\,490 lignes. Les questions sont distinctes dans le fichier observé. Les 122 réponses distinctes se répartissent entre 61 définitions et 61 exemples de code. Ces mesures décrivent le corpus fourni et ne constituent pas une évaluation de la précision du système.
+
+L’étude met en évidence les choix de conception du programme, les structures de données utilisées, les entrées et sorties, les erreurs gérées et plusieurs limites visibles directement dans le code. Parmi celles-ci figurent la duplication de la logique de recherche entre le serveur et la fonction autonome, la dépendance aux paramètres par défaut de scikit-learn, ainsi que le filtrage de certains termes techniques par le prétraitement. Aucune performance expérimentale n’est annoncée, car aucun jeu de test annoté ni rapport d’exécution n’accompagne les sources analysées.
+
+\bigskip
+\noindent\textbf{Mots-clés :} recherche de réponses, Python, Flask, spaCy, TF-IDF, similarité cosinus, corpus CSV.
+
+\clearpage
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\chapter{Introduction générale}
+
+\section{Contexte}
+
+Les systèmes de questions-réponses permettent de consulter un ensemble de connaissances en formulant une demande en langage naturel. Dans un prototype de recherche de réponses, le programme ne construit pas nécessairement une réponse nouvelle : il compare la demande à des formulations déjà enregistrées, choisit la plus proche et restitue le texte qui lui est associé.
+
+Web Intelligence met en œuvre cette approche au moyen d’un corpus tabulaire et d’un moteur de recherche textuelle. Le projet constitue un exemple de chaîne logicielle complète : les données sont lues et validées, les questions sont prétraitées, elles sont converties en vecteurs numériques, puis elles sont comparées à une nouvelle entrée. Une couche serveur expose ensuite ce traitement sous la forme d’une réponse structurée.
+
+L’intérêt technique du projet tient au lien entre plusieurs composants. Le fichier CSV constitue la mémoire du système ; spaCy fournit l’analyse linguistique ; scikit-learn construit la représentation TF-IDF ; la similarité cosinus établit le rapprochement ; et Flask reçoit la demande et transmet la réponse. Chacune de ces étapes influence le résultat final.
+
+\section{Problématique}
+
+Une question peut être formulée de plusieurs façons. Deux formulations qui expriment une intention voisine n’emploient pas nécessairement les mêmes mots ou la même structure grammaticale. Le problème traité par le programme consiste donc à comparer une nouvelle question à un corpus existant, à déterminer la formulation enregistrée la plus pertinente selon une mesure numérique et à décider si le score est suffisant pour retourner la réponse correspondante.
+
+La problématique de ce rapport peut être formulée ainsi : comment le code de Web Intelligence transforme-t-il une question textuelle en une réponse issue du corpus, et quelles conséquences découlent des choix de prétraitement, de représentation et de décision observés dans les fichiers fournis ?
+
+\section{Objectifs de l’analyse}
+
+L’objectif principal est de décrire fidèlement le comportement du code remis. L’analyse cherche plus précisément à :
+
+\begin{itemize}
+  \item identifier les responsabilités des modules Python ;
+  \item expliquer le chargement et la préparation du corpus ;
+  \item détailler les opérations effectuées sur une question ;
+  \item expliciter le rôle de TF-IDF et de la similarité cosinus ;
+  \item décrire le contrat d’entrée et de sortie de la route de traitement ;
+  \item relever les cas d’erreur prévus et les cas limites ;
+  \item proposer des améliorations cohérentes avec le code réellement présent.
+\end{itemize}
+
+\section{Périmètre et méthode}
+
+Le périmètre comprend les fichiers \texttt{app.py}, \texttt{nlp\_engine.py} et \texttt{DATA/knowledge\_base.csv} de l’archive fournie. Le fichier de données est analysé selon son schéma et ses valeurs observables. Les extraits de code présentés sont limités aux portions utiles à l’explication.
+
+Cette étude est une analyse statique des sources. Elle ne prétend pas avoir exécuté l’application, testé toutes ses dépendances ou mesuré sa qualité sur un jeu d’essai indépendant. Les résultats chiffrés du rapport décrivent uniquement le corpus transmis. Lorsqu’une conséquence est déduite du code sans exécution, elle est présentée comme une analyse du comportement programmé et non comme une mesure expérimentale.
+
+\section{Organisation du document}
+
+Le chapitre 1 décrit le projet et le corpus. Le chapitre 2 présente l’architecture logicielle et les responsabilités des modules. Le chapitre 3 étudie le chargement et la préparation des données. Le chapitre 4 détaille le prétraitement, la vectorisation et le calcul de similarité. Le chapitre 5 analyse le traitement des demandes et les interfaces d’entrée-sortie. Le chapitre 6 reconstitue le flux d’exécution global. Le chapitre 7 examine les erreurs possibles, les limites et les améliorations. Une conclusion synthétise les résultats de l’analyse.
+
+\chapter{Présentation du projet et des données}
+
+\section{Nature du système}
+
+Web Intelligence est un système de recherche de réponses fondé sur des questions préenregistrées. À la différence d’un mécanisme qui rédige librement un texte à partir d’un modèle génératif, le moteur étudié choisit une ligne du corpus et renvoie la réponse associée à cette ligne. Le contenu de la réponse provient donc du fichier de connaissances.
+
+Le programme réalise une recherche par proximité textuelle. Il ne compare pas directement les réponses entre elles et ne produit pas de résumé. La question utilisateur est prétraitée, convertie en vecteur à l’aide du modèle appris sur le corpus, puis comparée aux vecteurs des questions enregistrées. Le texte de réponse est récupéré seulement après la sélection de la meilleure question.
+
+Cette conception sépare deux rôles : les questions servent à retrouver une entrée et les réponses constituent le contenu remis à l’utilisateur. Le choix d’une réponse dépend donc de la capacité des questions enregistrées à représenter les formulations possibles.
+
+\section{Organisation du corpus}
+
+Le fichier \texttt{knowledge\_base.csv} contient deux colonnes nommées \texttt{question} et \texttt{answer}. Le code vérifie que ces deux noms sont présents avant de poursuivre le traitement. Chaque ligne représente une association entre une formulation interrogative et un texte de réponse.
+
+L’analyse du fichier fourni a relevé 5\,490 lignes et 5\,490 questions distinctes. Le nombre de réponses distinctes est de 122. Parmi ces réponses, 61 sont des textes de définition et 61 des textes d’exemple de code. Le nombre moyen de formulations associées à une réponse distincte est donc de 45, calculé à partir du rapport entre le nombre de lignes et le nombre de réponses distinctes. Cette moyenne ne signifie pas nécessairement que toutes les réponses apparaissent exactement le même nombre de fois.
+
+\begin{table}[H]
+\centering
+\caption{Mesures descriptives du corpus fourni}
+\label{tab:corpus}
+\begin{tabular}{lr}
+\toprule
+Mesure & Valeur observée\\
+\midrule
+Nombre de lignes & 5\,490\\
+Nombre de colonnes attendues & 2\\
+Nombre de questions distinctes & 5\,490\\
+Nombre de réponses distinctes & 122\\
+Réponses de type définition & 61\\
+Réponses de type exemple de code & 61\\
+Moyenne de formulations par réponse distincte & 45\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Le tableau~\ref{tab:corpus} distingue la taille du corpus de la diversité de ses réponses. Le nombre de lignes mesure le nombre d’associations question-réponse. Le nombre de réponses distinctes donne une indication plus directe du nombre de contenus différents disponibles. Cette distinction est essentielle lors de l’interprétation des performances : une base volumineuse peut contenir un nombre plus limité de connaissances indépendantes.
+
+\section{Conséquences de la structure des données}
+
+Le corpus est à la fois la source de connaissances et le jeu de référence utilisé pour apprendre le vocabulaire TF-IDF. Toute question ajoutée peut enrichir la couverture des formulations, mais n’ajoute pas nécessairement un contenu de réponse nouveau. À l’inverse, l’ajout d’une réponse distincte augmente l’étendue des contenus que le système peut restituer.
+
+La présence de formulations différentes associées à un même texte de réponse vise à améliorer la capacité de recherche. Si un utilisateur emploie une tournure proche d’une formulation enregistrée, le moteur peut retrouver celle-ci et renvoyer le contenu approprié. Cette stratégie ne garantit toutefois pas la généralisation à des paraphrases très éloignées, car la mesure employée dépend des caractéristiques textuelles apprises par le vectoriseur.
+
+Le code ne définit pas de colonne d’identifiant de notion, de catégorie, de difficulté ou de langue. Il s’appuie uniquement sur les deux champs requis. Toute analyse par thème devrait donc être effectuée à partir du texte lui-même ou nécessiterait une extension du schéma du fichier.
+
+\section{Qualité structurelle attendue}
+
+Le programme vérifie la présence de colonnes, mais ne met pas en œuvre de contrôle exhaustif de qualité éditoriale. Il ne vérifie pas explicitement que les questions sont uniques, que chaque réponse correspond à une notion valide, que les formulations sont équilibrées ou que les exemples sont syntaxiquement corrects. La qualité globale du système dépend donc également d’une préparation des données qui n’est pas entièrement automatisée par le code.
+
+L’analyse a observé des valeurs non manquantes dans les deux colonnes du fichier fourni. Le code supprime néanmoins les lignes dont une question ou une réponse est manquante. Cette opération protège le moteur contre certaines entrées incomplètes, mais ne remplace pas une validation plus large du contenu.
+
+\chapter{Architecture du code}
+
+\section{Vue d’ensemble}
+
+Le code Python est réparti principalement entre deux modules. \texttt{nlp\_engine.py} prépare les données et les représentations numériques. \texttt{app.py} initialise Flask et définit les routes qui relient une demande à la logique de recherche.
+
+Le moteur est chargé lors de l’import du module. À ce moment, le modèle linguistique est ouvert, le fichier CSV est lu, les questions sont prétraitées et la matrice TF-IDF est construite. Une fois cette initialisation terminée, la route de traitement peut réutiliser en mémoire le tableau, le vectoriseur et la matrice.
+
+Cette organisation évite de relire et de réentraîner le vectoriseur à chaque question. Elle implique en contrepartie que les modifications du fichier de données ne sont prises en compte qu’après un nouveau chargement du processus.
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox{0.88\textwidth}{
+\centering
+\textbf{Fichier CSV}\\
+$\downarrow$\\
+Chargement et vérification des colonnes\\
+$\downarrow$\\
+Prétraitement des questions\\
+$\downarrow$\\
+Ajustement du vectoriseur TF-IDF\\
+$\downarrow$\\
+Matrice conservée en mémoire\\[0.4cm]
+Question reçue $\rightarrow$ prétraitement $\rightarrow$ vecteur\\
+$\rightarrow$ similarités $\rightarrow$ sélection $\rightarrow$ réponse
+}}
+\caption{Chaîne de traitement reconstituée à partir des modules Python}
+\label{fig:chaine}
+\end{figure}
+
+La figure~\ref{fig:chaine} représente la séparation entre l’initialisation du corpus et le traitement des questions entrantes. La partie supérieure s’exécute lors du chargement du moteur. La partie inférieure se répète pour chaque question acceptée par la route.
+
+\section{Responsabilités de \texttt{nlp\_engine.py}}
+
+Le module moteur remplit plusieurs fonctions :
+
+\begin{enumerate}
+  \item importer pandas, spaCy, \texttt{Path} et les composants de scikit-learn ;
+  \item charger le modèle français \texttt{fr\_core\_news\_sm} ;
+  \item résoudre le chemin de la base à partir de l’emplacement du module ;
+  \item lire le CSV et contrôler la présence des colonnes attendues ;
+  \item supprimer les lignes comportant une valeur manquante dans les champs requis ;
+  \item définir la fonction commune de prétraitement ;
+  \item prétraiter les questions de la base ;
+  \item ajuster le vectoriseur et produire la matrice TF-IDF ;
+  \item fournir une fonction autonome de recherche ;
+  \item proposer un mode console dans le bloc principal du module.
+\end{enumerate}
+
+Les principales valeurs conservées au niveau du module sont \texttt{nlp}, \texttt{df}, \texttt{vectorizer} et \texttt{tfidf\_matrix}. Elles sont réutilisées par la fonction de recherche et importées par le serveur.
+
+\section{Responsabilités de \texttt{app.py}}
+
+Le module serveur importe les objets du moteur, importe la fonction de similarité cosinus et crée une application Flask. Il définit le seuil à 0,20, une route principale et une route de traitement des questions. La route de traitement prend en charge la validation des données reçues, la recherche de la meilleure correspondance, le contrôle du seuil et la construction de la réponse JSON.
+
+Le serveur initialise ensuite le processus local dans le bloc protégé par \texttt{if \_\_name\_\_ == '\_\_main\_\_'}. Il affiche quelques informations dans la console, puis lance l’application sur l’adresse locale et le port 5000 avec le mode de débogage activé.
+
+\section{Dépendances logicielles}
+
+Les dépendances directement visibles dans les imports et les appels sont résumées au tableau~\ref{tab:deps}. Le rapport n’attribue pas de versions précises, car l’archive ne contient pas de fichier de verrouillage des dépendances ni de manifeste de versions.
+
+\begin{table}[H]
+\centering
+\caption{Rôle des dépendances observées dans les modules Python}
+\label{tab:deps}
+\begin{tabularx}{\textwidth}{p{3cm}X}
+\toprule
+Composant & Rôle constaté dans le code\\
+\midrule
+Flask & Création de l’application serveur, déclaration des routes et production de réponses JSON\\
+pandas & Lecture et manipulation tabulaire du corpus\\
+spaCy & Analyse linguistique et accès aux lemmes, mots vides, ponctuation et propriétés des tokens\\
+scikit-learn & Construction du vectoriseur TF-IDF et calcul de similarité cosinus\\
+pathlib & Résolution du chemin du fichier de données relativement au module\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le modèle spaCy est une dépendance de données en plus de la bibliothèque Python. L’appel \texttt{spacy.load("fr\_core\_news\_sm")} suppose que le modèle correspondant est installé dans l’environnement. Si ce modèle est absent ou incompatible, le chargement du module échoue avant le démarrage des routes.
+
+\section{Cycle de vie des objets}
+
+La matrice des questions et le vectoriseur sont calculés à l’initialisation. Le traitement d’une requête crée un vecteur temporaire et un tableau temporaire de scores. Ces objets sont distincts des données persistantes du corpus.
+
+Le cycle de vie peut être résumé ainsi :
+
+\begin{itemize}
+  \item \textbf{Au démarrage :} chargement du modèle, du CSV et préparation de la matrice.
+  \item \textbf{À chaque requête :} validation du texte, prétraitement, vectorisation et calcul des scores.
+  \item \textbf{À la réponse :} extraction d’une chaîne du tableau et sérialisation en JSON.
+  \item \textbf{À l’arrêt :} les objets conservés en mémoire disparaissent avec le processus.
+\end{itemize}
+
+Le code ne met pas en œuvre de mécanisme de rechargement à chaud du corpus. Une modification du fichier de données durant l’exécution ne met donc pas automatiquement à jour les objets déjà chargés.
+
+\chapter{Chargement et préparation des données}
+
+\section{Résolution du chemin}
+
+Le moteur calcule le répertoire contenant son propre fichier au moyen de \texttt{Path(\_\_file\_\_).resolve().parent}. Le chemin du CSV est ensuite formé en ajoutant les sous-répertoires de données et le nom du fichier.
+
+\begin{lstlisting}[caption={Construction du chemin de la base dans le moteur},label={lst:path}]
+BASE_DIR = Path(__file__).resolve().parent
+DATA_PATH = BASE_DIR / "DATA" / "knowledge_base.csv"
+
+df = pd.read_csv(DATA_PATH)
+\end{lstlisting}
+
+L’extrait~\ref{lst:path} rend le chargement indépendant du répertoire courant depuis lequel le programme est lancé. Cette méthode est plus robuste qu’un chemin relatif tel que \texttt{DATA/knowledge\_base.csv} interprété directement par rapport au dossier courant du terminal. Elle suppose néanmoins que la structure des répertoires autour du module est conservée.
+
+Si le fichier n’est pas présent, si le chemin est incorrect ou si le processus n’a pas les droits de lecture nécessaires, pandas déclenche une exception. Le code ne transforme pas explicitement cette exception en message spécialisé : elle interrompt l’import du moteur et empêche le démarrage normal de l’application.
+
+\section{Lecture et validation des colonnes}
+
+La lecture est effectuée par \texttt{pd.read\_csv}. Le code vérifie ensuite que l’ensemble des noms \texttt{question} et \texttt{answer} est inclus parmi les colonnes disponibles.
+
+\begin{lstlisting}[caption={Validation du schéma et suppression des valeurs manquantes},label={lst:validation}]
+df = pd.read_csv(DATA_PATH)
+
+if not {"question", "answer"}.issubset(df.columns):
+    raise ValueError("Le fichier CSV doit contenir question et answer")
+
+df = df.dropna(subset=["question", "answer"]).reset_index(drop=True)
+\end{lstlisting}
+
+L’utilisation de \texttt{issubset} autorise la présence de colonnes supplémentaires. Le programme exige que les deux colonnes nécessaires soient présentes, mais ne rejette pas les champs additionnels. Cette souplesse peut être pratique si le fichier évolue, puisque les colonnes non utilisées n’interfèrent pas directement avec le calcul.
+
+Après le contrôle du schéma, \texttt{dropna} élimine les lignes dont la question ou la réponse est manquante. \texttt{reset\_index} réattribue ensuite des indices consécutifs. Cette dernière étape simplifie l’association entre un indice de similarité et la ligne correspondante du tableau.
+
+\section{Types et valeurs atypiques}
+
+Le contrôle de schéma vérifie les noms des colonnes, mais pas leur type logique. Le prétraitement convertit la valeur reçue en chaîne avec \texttt{str(text)}. Pour les questions du corpus, cette conversion permet au pipeline linguistique d’accepter des valeurs qui ne sont pas déjà représentées comme chaînes, mais elle pourrait également transformer une valeur inattendue en texte plutôt que de la signaler.
+
+La route du serveur impose, pour sa part, que le champ reçu soit une chaîne. Les deux points d’entrée n’ont donc pas exactement la même politique de type : le moteur autonome transforme une valeur en chaîne, tandis que l’API rejette une valeur de type différent.
+
+Le code ne normalise pas explicitement les doublons, ne vérifie pas les chaînes composées uniquement d’espaces dans le CSV et ne mesure pas la longueur des réponses. Il ne valide pas non plus que le contenu des colonnes est linguistiquement exploitable. Ces éléments relèvent de contrôles de qualité de données qui pourraient être ajoutés à l’initialisation.
+
+\section{Indices et correspondance entre vecteurs et lignes}
+
+La matrice TF-IDF est produite à partir des questions nettoyées dans leur ordre de présence dans le tableau. La ligne d’indice \(i\) de la matrice correspond donc à la ligne d’indice \(i\) du tableau \texttt{df}, après suppression des lignes manquantes et réinitialisation des indices.
+
+Cette correspondance est déterminante. Lorsque \texttt{argmax} renvoie l’indice du vecteur le plus proche, le code utilise cet indice pour lire la réponse dans \texttt{df.iloc[best\_idx]}. Si l’ordre du tableau et celui de la matrice divergeaient, le programme pourrait associer le score d’une question à la réponse d’une autre. Dans la version observée, les deux structures sont construites à partir de la même colonne dans le même ordre, ce qui préserve l’alignement.
+
+\section{Préparation des textes du corpus}
+
+Le moteur ajoute au tableau une colonne appelée \texttt{cleaned\_question}. Elle est calculée en appliquant la fonction de prétraitement à chaque valeur de la colonne \texttt{question}. La colonne originale reste disponible et est utilisée pour renvoyer la question rapprochée dans la réponse JSON.
+
+La séparation entre texte original et texte nettoyé est utile. Le texte nettoyé sert aux calculs, tandis que la question originale demeure lisible pour les diagnostics ou la restitution. Cette organisation conserve ainsi une représentation linguistique exploitable par le moteur et une représentation fidèle aux données source.
+
+\chapter{Prétraitement et représentation numérique}
+
+\section{Chargement du modèle linguistique}
+
+La première étape du moteur consiste à charger le modèle français \texttt{fr\_core\_news\_sm}. L’objet retourné par spaCy est conservé dans la variable de module \texttt{nlp}. Il est ensuite utilisé pour analyser chaque texte soumis à la fonction \texttt{preprocess}.
+
+Le chargement au niveau global évite de rappeler \texttt{spacy.load} pour chaque question. Le modèle est ouvert une fois lors de l’import du module, puis réutilisé. Ce choix réduit la répétition de l’initialisation, mais peut rallonger le démarrage du processus et rend le démarrage dépendant de la disponibilité du modèle linguistique.
+
+\section{Étapes du prétraitement}
+
+La fonction \texttt{preprocess} reçoit une valeur, la transforme en chaîne, la passe au modèle spaCy et sélectionne certains tokens. Pour chaque token retenu, elle extrait le lemme, le convertit en minuscules, puis joint les éléments avec des espaces.
+
+\begin{lstlisting}[caption={Fonction de prétraitement du moteur},label={lst:preprocess}]
+def preprocess(text):
+    doc = nlp(str(text))
+
+    tokens = [
+        token.lemma_.lower()
+        for token in doc
+        if not token.is_stop
+        and not token.is_punct
+        and token.is_alpha
+    ]
+
+    return " ".join(tokens)
+\end{lstlisting}
+
+L’extrait~\ref{lst:preprocess} met en œuvre trois filtres et une normalisation. Le premier filtre écarte les mots vides selon le modèle spaCy. Le deuxième retire la ponctuation. Le troisième conserve les tokens pour lesquels \texttt{is\_alpha} est vrai. Les lemmes sont ensuite convertis en minuscules afin de réduire les différences dues à la casse.
+
+La fonction renvoie une seule chaîne plutôt qu’une liste de tokens. Cette représentation correspond au format attendu par \texttt{TfidfVectorizer}. Si aucun token n’est conservé, la chaîne renvoyée est vide. L’API détecte ensuite ce cas et renvoie une réponse de validation.
+
+\section{Lemmatisation et normalisation}
+
+La lemmatisation vise à ramener certaines formes d’un même mot vers une forme de référence. Cette étape peut rapprocher des formulations comportant des variations morphologiques. Elle diffère d’une simple suppression de suffixes, car l’analyse s’appuie sur le modèle linguistique chargé.
+
+La conversion en minuscules réduit l’effet de la casse. Par exemple, deux formes identiques écrites avec des majuscules différentes deviennent identiques après normalisation. Les signes de ponctuation et les mots vides sont supprimés afin que les caractéristiques conservées contribuent davantage à distinguer les questions.
+
+Le code ne met pas en œuvre de stemming. Il n’applique pas non plus de normalisation personnalisée pour les abréviations, les fautes de frappe, les mots composés ou les termes propres au domaine. Le comportement dépend donc des annotations produites par le modèle français et des filtres utilisés.
+
+\section{Effet du filtre alphabétique}
+
+Le prédicat \texttt{token.is\_alpha} conserve les tokens constitués uniquement de caractères alphabétiques selon spaCy. Cette règle est simple et cohérente pour de nombreuses phrases courantes, mais elle peut exclure des expressions techniques contenant des chiffres ou des caractères non alphabétiques. Dans un domaine informatique, des formes comme \texttt{HTML5} ou \texttt{h1} peuvent être informatives tout en ne satisfaisant pas ce filtre.
+
+Cette conséquence peut diminuer la capacité du système à différencier certaines questions. Si un terme technique est éliminé de la question enregistrée et de la question utilisateur, le moteur perd une caractéristique potentiellement utile. Si le prétraitement élimine tous les tokens d’une question utilisateur, l’API répond avec un message indiquant que la question doit être valide.
+
+Une amélioration pourrait consister à conserver certains tokens alphanumériques, à définir une règle de normalisation pour les formes techniques, ou à comparer les résultats de plusieurs configurations sur un jeu de validation. Toute modification devrait être évaluée sur les formulations réelles du corpus.
+
+\section{Vectoriseur TF-IDF}
+
+Le moteur instancie \texttt{TfidfVectorizer} avec le paramètre \texttt{ngram\_range=(1, 2)}. Cette configuration permet au modèle de prendre en compte des unigrammes et des bigrammes. Le vectoriseur est ajusté sur la colonne \texttt{cleaned\_question}, puis transforme l’ensemble des textes en matrice sparse.
+
+\begin{lstlisting}[caption={Création et ajustement de la matrice TF-IDF},label={lst:tfidf}]
+vectorizer = TfidfVectorizer(
+    ngram_range=(1, 2)
+)
+
+tfidf_matrix = vectorizer.fit_transform(
+    df["cleaned_question"]
+)
+\end{lstlisting}
+
+L’appel \texttt{fit\_transform} apprend le vocabulaire et produit les vecteurs du corpus. Les termes isolés permettent de représenter les mots présents ; les bigrammes permettent aussi de représenter certaines associations locales de deux mots. Les autres paramètres ne sont pas spécifiés dans le code fourni et conservent donc les valeurs par défaut de la bibliothèque utilisée.
+
+La matrice obtenue est creuse : chaque question n’utilise qu’une fraction du vocabulaire total. Cette structure économise de la mémoire par rapport à une matrice dense, en particulier lorsque le vocabulaire est grand et que les textes restent courts.
+
+\section{Interprétation de TF-IDF}
+
+TF-IDF combine l’importance d’un terme dans un document avec son caractère distinctif dans l’ensemble des documents. Un terme fréquent dans une question mais rare dans le corpus peut obtenir un poids supérieur à celui d’un terme présent dans presque toutes les questions. Dans le projet, cette pondération est calculée par scikit-learn ; le code ne définit pas une formule propriétaire.
+
+Le vectoriseur apprend son vocabulaire au démarrage. Lorsqu’une nouvelle question contient un terme absent de ce vocabulaire, celui-ci ne crée pas une nouvelle dimension au moment de la requête. Le vecteur utilisateur est construit dans l’espace déjà appris. Si les termes conservés ne correspondent à aucune caractéristique reconnue, le vecteur peut être nul et les scores obtenus peuvent tous être faibles.
+
+\section{Paramètres et reproductibilité}
+
+Le seul paramètre déclaré explicitement pour le vectoriseur est la plage de n-grammes. Les résultats peuvent également dépendre des paramètres par défaut, de la version de scikit-learn, du modèle spaCy, du contenu du corpus et de l’ordre de traitement. L’archive ne fournit pas de versions logicielles enregistrées.
+
+Pour rendre une exécution reproductible, il serait utile de consigner les versions des bibliothèques et du modèle linguistique, ainsi que la date ou l’empreinte du fichier CSV. Il serait également pertinent de documenter les paramètres du vectoriseur au lieu de s’en remettre entièrement aux valeurs par défaut, surtout si la version de scikit-learn évolue.
+
+\chapter{Recherche et traitement d’une question}
+
+\section{Étapes de la sélection}
+
+Après validation, la question utilisateur suit les mêmes étapes principales que les formulations du corpus : prétraitement, conversion TF-IDF, comparaison aux vecteurs existants, sélection du maximum, puis application du seuil.
+
+La matrice \texttt{tfidf\_matrix} contient les représentations des questions de référence. L’appel à \texttt{vectorizer.transform} transforme uniquement la nouvelle question et ne réajuste pas le vocabulaire. Cette distinction est importante : la requête doit être représentée dans le même espace que la matrice déjà construite.
+
+\section{Similarité cosinus}
+
+Le programme calcule la similarité cosinus entre le vecteur de la requête et chaque ligne de la matrice. Pour deux vecteurs \(q\) et \(d_i\), la mesure s’écrit :
+
+\[
+\operatorname{sim}(q,d_i)
+=
+\frac{q \cdot d_i}
+{\lVert q\rVert \lVert d_i\rVert}.
+\]
+
+Le numérateur représente le produit scalaire des vecteurs. Le dénominateur normalise ce produit par les normes des deux vecteurs. La similarité mesure ainsi leur orientation relative dans l’espace vectoriel plutôt que leur longueur brute.
+
+Le code transforme le résultat en tableau unidimensionnel avec \texttt{flatten}. Il cherche ensuite l’indice du score maximal au moyen de \texttt{argmax}. La valeur à cet indice est convertie en nombre flottant Python pour faciliter son inclusion dans la réponse JSON.
+
+\begin{lstlisting}[caption={Calcul des scores et choix du meilleur indice},label={lst:similarity}]
+user_vector = vectorizer.transform([cleaned_query])
+
+similarities = cosine_similarity(
+    user_vector,
+    tfidf_matrix
+).flatten()
+
+best_idx = int(similarities.argmax())
+best_score = float(similarities[best_idx])
+\end{lstlisting}
+
+L’extrait~\ref{lst:similarity} sélectionne une seule meilleure correspondance. Il ne retourne pas les \(k\) premières questions, ne calcule pas un classement présenté à l’utilisateur et ne compare pas plusieurs réponses candidates après sélection. En cas d’égalité entre plusieurs scores maximaux, \texttt{argmax} retourne le premier indice maximal selon l’ordre du tableau.
+
+\section{Seuil de décision}
+
+Le seuil est déclaré dans \texttt{app.py} sous la forme \texttt{THRESHOLD = 0.20}. Lorsque le meilleur score est strictement inférieur au seuil, la route retourne une invitation à reformuler. Lorsque le score est égal ou supérieur au seuil, le programme essaie de récupérer la réponse de la ligne correspondante.
+
+Le seuil n’est pas une probabilité. Un score de 0,20 ne signifie pas que le système a 20\,\% de chances d’être correct. Il s’agit d’une valeur de similarité comparée à une règle fixe. La qualité de cette règle doit être estimée empiriquement sur des exemples annotés.
+
+Un seuil trop faible peut laisser passer des correspondances peu pertinentes. Un seuil trop élevé peut provoquer des refus même lorsque la réponse existe dans le corpus. Le code ne contient pas de mécanisme d’ajustement automatique et n’enregistre pas les résultats d’une validation préalable.
+
+\section{Récupération de la réponse}
+
+Après le choix du meilleur indice et le contrôle du seuil, la route lit la réponse et la question originale dans \texttt{df}. Elle vérifie ensuite que la réponse est une chaîne non vide. Si cette condition échoue, un message de remplacement est renvoyé. Si elle est satisfaite, le serveur construit un objet comprenant le texte de réponse, le score arrondi à trois décimales et la question rapprochée.
+
+\begin{lstlisting}[caption={Contrôle de la réponse et construction du résultat},label={lst:response}]
+answer = df.iloc[best_idx]['answer']
+matched_question = df.iloc[best_idx]['question']
+
+if not isinstance(answer, str) or not answer.strip():
+    return jsonify({
+        "answer": "Aucune réponse disponible pour cette question.",
+        "score": best_score
+    })
+
+return jsonify({
+    "answer": answer,
+    "score": round(best_score, 3),
+    "matched_question": matched_question
+})
+\end{lstlisting}
+
+L’extrait~\ref{lst:response} montre que le programme conserve un lien entre l’indice de similarité et la ligne de données. La question rapprochée constitue une information de diagnostic utile : elle permet de comprendre quelle formulation du corpus a déclenché la réponse. Dans le code observé, cette valeur est transmise mais son usage ultérieur n’est pas nécessaire à la sélection elle-même.
+
+\section{Fonction autonome de réponse}
+
+Le module moteur contient également \texttt{get\_response(question\_user)}. Cette fonction prétraite le texte, refuse une chaîne nettoyée vide, transforme la question, calcule ses similarités, sélectionne le maximum et applique le seuil de 0,20. Elle retourne directement une chaîne de réponse.
+
+Cette fonction offre un chemin de traitement autonome, notamment dans le bloc interactif du module. Elle ne retourne toutefois pas le score ni la question rapprochée. La route Flask réimplémente les opérations afin de pouvoir produire un objet JSON contenant davantage d’informations.
+
+La duplication a une conséquence de maintenance : si le seuil, le prétraitement ou le comportement de repli est modifié dans un seul chemin, l’autre peut diverger. La fonction autonome et la route peuvent déjà produire des formulations de repli différentes. Une interface de service commune réduirait ce risque.
+
+\chapter{Entrées, sorties et flux d’exécution}
+
+\section{Entrée du traitement serveur}
+
+La route de traitement attend un objet JSON. Le champ \texttt{message} doit être une chaîne de caractères. Après validation du type, le programme applique \texttt{strip} afin de retirer les espaces en début et en fin de texte. Une chaîne vide après cette opération provoque une réponse d’erreur de validation.
+
+Le code distingue plusieurs cas avant l’appel au moteur :
+
+\begin{enumerate}
+  \item le corps n’est pas un dictionnaire JSON ;
+  \item le champ \texttt{message} n’est pas une chaîne ;
+  \item la chaîne ne contient que des espaces ;
+  \item le prétraitement ne conserve aucun token utile ;
+  \item la question peut être transformée et comparée au corpus.
+\end{enumerate}
+
+Cette validation progressive limite les erreurs dues à des entrées mal formées. Les erreurs de format sont renvoyées avec le statut HTTP 400. Une question dont le texte est accepté mais dont le prétraitement est vide reçoit, elle, une réponse contenant un champ \texttt{answer} et un score nul.
+
+\section{Sorties possibles}
+
+La route utilise plusieurs formes de réponse. Les erreurs d’entrée contiennent principalement le champ \texttt{error}. Une entrée valide mais réduite à aucun token, une question sous le seuil, une réponse vide ou une correspondance retenue produisent un champ \texttt{answer}. Dans les cas où un score est calculé, le JSON peut aussi contenir \texttt{score}. La question sélectionnée est ajoutée au résultat positif.
+
+\begin{table}[H]
+\centering
+\caption{Situations de réponse définies dans le code serveur}
+\label{tab:sorties}
+\begin{tabularx}{\textwidth}{p{4.4cm}p{1.5cm}X}
+\toprule
+Situation & Statut & Champs ou résultat principal\\
+\midrule
+Corps JSON absent ou invalide & 400 & Message d’erreur\\
+Champ \texttt{message} non textuel & 400 & Message d’erreur\\
+Message vide après suppression des espaces & 400 & Message d’erreur\\
+Texte nettoyé vide & 200 & Réponse de validation et score nul\\
+Score inférieur à 0,20 & 200 & Invitation à reformuler et score\\
+Réponse stockée absente ou vide & 200 & Message indiquant l’absence de réponse et score\\
+Réponse trouvée & 200 & Réponse, score arrondi et question rapprochée\\
+Exception inattendue & 500 & Message d’erreur interne générique\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le tableau~\ref{tab:sorties} décrit les branches visibles dans la route. Le statut 200 pour une question non comprise traduit le fait que la requête a été traitée correctement au niveau HTTP, même si le moteur n’a pas trouvé de correspondance acceptable. Le statut n’exprime donc pas la pertinence sémantique de la réponse.
+
+\section{Flux d’exécution complet}
+
+Le flux commence au démarrage du serveur. Python importe \texttt{app.py}, qui importe à son tour le moteur. Cet import déclenche le chargement du modèle linguistique, la lecture du fichier, le calcul des questions prétraitées et l’ajustement du vectoriseur. Une fois l’initialisation terminée, Flask démarre le serveur.
+
+À chaque demande de traitement, la route lit le JSON, valide la structure et le type du message, puis retire les espaces périphériques. Le moteur linguistique transforme le texte. La route convertit le texte nettoyé dans l’espace TF-IDF et calcule la similarité avec toutes les questions. Elle sélectionne un indice maximal, applique le seuil et construit la sortie.
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox{0.9\textwidth}{
+\centering
+\textbf{Initialisation}\\
+Import du moteur $\rightarrow$ chargement du modèle $\rightarrow$ lecture du corpus\\
+$\rightarrow$ prétraitement des questions $\rightarrow$ ajustement TF-IDF\\[0.35cm]
+\textbf{Traitement d’une requête}\\
+JSON $\rightarrow$ validation $\rightarrow$ nettoyage $\rightarrow$ vectorisation\\
+$\rightarrow$ similarités $\rightarrow$ indice maximal $\rightarrow$ seuil\\
+$\rightarrow$ récupération de la réponse $\rightarrow$ JSON de sortie
+}}
+\caption{Ordre d’exécution du système étudié}
+\label{fig:execution}
+\end{figure}
+
+La figure~\ref{fig:execution} distingue l’initialisation, exécutée une fois par processus, des étapes répétées pour chaque requête. Cette distinction aide à comprendre pourquoi le traitement d’une question ne réajuste pas le vectoriseur et pourquoi un redémarrage est nécessaire après une modification du corpus.
+
+\section{Gestion des exceptions}
+
+La route place son traitement principal dans un bloc \texttt{try}. En cas d’exception, le code affiche le détail dans la console avec \texttt{print("Erreur Chatbot :", str(e))} et renvoie un message générique avec un statut 500. Le détail technique n’est donc pas inclus dans la réponse destinée au client.
+
+Ce choix réduit l’exposition d’informations internes dans la réponse HTTP, mais le mécanisme de journalisation reste minimal. Le code ne précise ni niveau de gravité, ni horodatage, ni contexte d’identification de la requête. Une bibliothèque de journalisation dédiée permettrait de conserver des diagnostics mieux structurés.
+
+Certaines erreurs surviennent toutefois avant l’appel des routes. Le chargement du modèle, la lecture du fichier et l’ajustement TF-IDF ont lieu au chargement du module. Une exception à ces étapes peut empêcher complètement le serveur de démarrer et ne sera pas traitée par le bloc \texttt{try} de la route.
+
+\section{Chemin de console}
+
+Le bloc principal de \texttt{nlp\_engine.py} permet une interaction dans le terminal. Il lit une question, vérifie si sa valeur minuscule appartient à la liste des commandes de sortie, puis appelle \texttt{get\_response}. Le traitement de la console réutilise donc le modèle, le corpus et le vectoriseur déjà préparés.
+
+Cette voie constitue un point d’entrée indépendant de la route Flask. Elle peut faciliter une vérification manuelle du moteur sans passer par le serveur. Toutefois, les sources ne fournissent pas de résultats documentés de telles vérifications et le comportement de la fonction console n’est pas exactement identique à celui de la route.
+
+\chapter{Limites, erreurs possibles et améliorations}
+
+\section{Erreurs liées au démarrage}
+
+Le démarrage dépend de la présence des bibliothèques et du modèle linguistique. Une installation incomplète de spaCy ou l’absence de \texttt{fr\_core\_news\_sm} provoque une erreur au moment de \texttt{spacy.load}. De même, un chemin invalide, un fichier CSV illisible ou des colonnes absentes empêche le moteur de terminer son initialisation.
+
+Le code signale explicitement l’absence des colonnes requises par une \texttt{ValueError}. Il ne propose pas de message de démarrage personnalisé pour les autres problèmes de configuration. La personne qui lance le programme doit donc interpréter les erreurs Python ou celles des bibliothèques sous-jacentes.
+
+Un autre cas limite concerne un corpus vide après suppression des lignes manquantes. L’ajustement d’un vectoriseur sur un corpus vide peut échouer au démarrage. Le contrôle de similarités vides dans la route ne protège pas contre ce problème, puisque l’échec peut se produire lors de la création de la matrice, avant le lancement du serveur.
+
+\section{Erreurs liées à une requête}
+
+La route traite plusieurs erreurs de saisie et protège le calcul par un bloc d’exception. En revanche, elle ne fixe pas de longueur maximale au texte reçu et ne limite pas explicitement le nombre de requêtes. Une entrée particulièrement longue peut accroître le temps de prétraitement ou la mémoire temporaire utilisée.
+
+Le code accepte une chaîne et la convertit en chaîne dans le prétraitement, mais ne définit pas de règles pour les caractères inhabituels, les encodages incorrects ou les entrées composées exclusivement de symboles. Le filtre linguistique peut aboutir à un texte nettoyé vide ; ce cas est géré par une réponse de validation.
+
+Le contrôle \texttt{len(similarities) == 0} existe avant la sélection. Il constitue une précaution contre une liste vide de scores, même si une matrice correctement ajustée sur un corpus non vide devrait normalement produire un score par ligne.
+
+\section{Limites algorithmiques}
+
+La méthode représente les questions par des caractéristiques lexicales et calcule un rapprochement vectoriel. Elle peut être sensible aux différences de vocabulaire. Deux phrases exprimant la même intention avec peu de mots communs peuvent obtenir un score faible. À l’inverse, deux phrases partageant des termes fréquents peuvent être rapprochées sans avoir exactement la même intention.
+
+Les bigrammes ajoutent une information d’ordre local, mais ne comprennent pas une structure syntaxique complète. La lemmatisation réduit certaines variations morphologiques, mais ne constitue pas une compréhension générale du sens. Le moteur dépend de la qualité des formulations déjà présentes dans la base.
+
+Le seuil de 0,20 est une constante. Le code ne justifie pas sa valeur par une expérience. Sans ensemble de validation annoté, il est impossible d’affirmer que ce seuil constitue un bon équilibre entre refus et réponses incorrectes.
+
+\section{Duplication de logique}
+
+La fonction \texttt{get\_response} dans le moteur et la route de \texttt{app.py} accomplissent des opérations proches, mais le serveur les reproduit au lieu d’appeler la fonction. Cette duplication augmente le risque de divergence. Par exemple, une évolution du traitement d’une entrée vide pourrait être appliquée au serveur sans l’être à la fonction console.
+
+Une amélioration consisterait à définir une fonction de service commune renvoyant une structure contenant la réponse, le score, la question sélectionnée et un indicateur de décision. La fonction console pourrait n’afficher que le texte, tandis que la route pourrait sérialiser tous les champs utiles. Le calcul et le seuil demeureraient alors centralisés.
+
+\section{Structure de résultat recommandée}
+
+Le code actuel construit les réponses JSON dans plusieurs branches. Une amélioration interne pourrait homogénéiser leur forme, tout en conservant des statuts HTTP appropriés. Par exemple, un résultat de recherche pourrait être représenté par un dictionnaire Python contenant une réponse, un score et la formulation retenue, tandis qu’une erreur de validation aurait un champ d’erreur et un code adapté.
+
+La standardisation faciliterait les tests automatiques et la maintenance. Elle rendrait également plus explicite la distinction entre une requête invalide, une requête traitée sans correspondance suffisante et une correspondance positive. Cette proposition concerne l’organisation du code ; elle ne décrit pas une fonction actuellement présente.
+
+\section{Évaluation à mener}
+
+Une évaluation rigoureuse nécessite un ensemble de questions annotées indépendamment des formulations utilisées pour ajuster le vectoriseur. Pour chaque demande, l’annotation devrait préciser la réponse ou la notion attendue. Le système serait exécuté sur ces questions, puis ses résultats comparés à l’annotation.
+
+La précision parmi les réponses émises peut être calculée par :
+
+\[
+\operatorname{Précision}
+=
+\frac{\text{nombre de réponses correctes}}
+{\text{nombre de réponses émises}}.
+\]
+
+La couverture peut être mesurée par la proportion de questions pour lesquelles le score atteint le seuil. Ces deux mesures sont complémentaires. Une configuration qui répond rarement peut sembler très précise, tandis qu’une configuration qui répond souvent peut inclure davantage de rapprochements incorrects.
+
+Pour éviter une estimation trop optimiste, les formulations quasi identiques ne devraient pas être réparties entre données d’ajustement et données de test. Le vectoriseur devrait être ajusté uniquement sur la partie de développement. Aucun chiffre de précision ou de couverture n’est présenté ici, car les sources fournies ne contiennent pas de jeu de test annoté ni de résultats d’exécution.
+
+\section{Améliorations hiérarchisées}
+
+Les améliorations les plus directement motivées par les sources sont les suivantes :
+
+\begin{enumerate}
+  \item centraliser la logique de réponse afin d’éviter la duplication ;
+  \item mesurer le seuil sur un jeu de questions indépendant ;
+  \item examiner le traitement des termes alphanumériques spécialisés ;
+  \item contrôler explicitement les données vides et les valeurs atypiques au démarrage ;
+  \item enregistrer les versions des dépendances et du modèle linguistique ;
+  \item remplacer les impressions simples par une journalisation structurée ;
+  \item documenter la répartition du corpus et les règles éditoriales de ses réponses.
+\end{enumerate}
+
+Ces propositions ne supposent pas que les fonctions correspondantes existent déjà. Elles résultent des contrôles et opérations visibles dans le code.
+
+\chapter{Conclusion générale}
+
+L’analyse des sources de Web Intelligence met en évidence une chaîne de recherche de réponses construite autour de deux modules Python et d’un corpus tabulaire. Le moteur charge un modèle français, lit les questions et leurs réponses, élimine les lignes incomplètes, lemmatise les formulations, construit des vecteurs TF-IDF et conserve une matrice destinée aux recherches ultérieures.
+
+Lorsqu’une question est reçue, la route valide sa structure et son type, nettoie le texte, le transforme dans l’espace vectoriel appris, calcule les similarités cosinus et sélectionne l’indice maximal. Le seuil de 0,20 détermine si la réponse associée est renvoyée ou si une reformulation est demandée. La réponse est extraite du corpus ; elle n’est pas créée par le calcul de similarité.
+
+Le corpus transmis contient 5\,490 lignes et 122 réponses distinctes, réparties en deux groupes de 61 contenus de définition et 61 contenus d’exemple de code. Ces chiffres décrivent la base, mais ne démontrent pas la qualité de la recherche. La qualité dépend notamment de la couverture des formulations, du prétraitement et du seuil choisi.
+
+Plusieurs améliorations découlent directement de l’analyse : réunir la logique de recherche dans une fonction unique, valider davantage le corpus, préserver les termes techniques pertinents, consigner les versions logicielles et mesurer la précision sur un jeu indépendant. Une telle évaluation permettrait de remplacer les hypothèses par des observations reproductibles.
+
+Le projet constitue ainsi une réalisation claire d’un moteur de recherche textuelle fondé sur des questions préenregistrées. Sa principale caractéristique est l’enchaînement explicite des étapes, depuis le chargement des données jusqu’à la restitution d’une réponse. La prochaine étape scientifique consiste à documenter des essais contrôlés et à utiliser leurs résultats pour guider les améliorations du code.
+
+\end{document}

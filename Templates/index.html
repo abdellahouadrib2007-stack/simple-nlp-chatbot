@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Intelligence</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="app">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            <span class="logo-icon">✦</span>
+            Web<span class="yellow">Intelligence</span>
+        </div>
+
+        <button class="new-chat" onclick="newChat()">
+            + Nouveau chat
+        </button>
+
+        <p class="menu-title">MENU</p>
+
+        <div class="menu-item active" onclick="goHome()">
+            💬 Discussion
+        </div>
+
+        <div class="menu-item" onclick="showHistory()">
+            🕘 Historique
+        </div>
+
+        <div class="menu-item" onclick="openSettings()">
+            ⚙ Paramètres
+        </div>
+        <div class="menu-item" onclick="resetSettings()">
+            ↺ Reset
+        </div>
+
+        <div class="sidebar-bottom">
+            <div class="profile">
+                <div class="avatar">Y</div>
+                <div>
+                    <strong id="profile-name">Utilisateur</strong>
+                    <small>Compte personnel</small>
+                </div>
+            </div>
+        </div>
+
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+
+        <header class="topbar">
+
+            <div class="model">
+                <span class="status-dot"></span>
+                Web Intelligence
+            </div>
+
+            <div class="top-actions">
+                <button class="save-btn" onclick="saveChat()">
+                    Enregistrer
+                </button>
+
+                <button class="admin-btn" onclick="openAdmins()">
+                    Admins
+                </button>
+            </div>
+
+        </header>
+
+        <!-- CHAT AREA -->
+        <section class="chat-area" id="chat-area">
+
+            <div class="welcome" id="welcome">
+                <div class="welcome-icon">✦</div>
+                <h1>Bienvenue !</h1>
+                <p>Comment puis-je vous aider aujourd'hui ?</p>
+            </div>
+
+            <div id="messages"></div>
+
+        </section>
+
+        <!-- INPUT -->
+        <footer class="input-section">
+
+            <div class="input-box">
+
+                <textarea
+                    id="user-input"
+                    placeholder="Posez votre question..."
+                    rows="1"
+                ></textarea>
+
+                <button id="send-btn" onclick="sendMessage()">
+                    ↑
+                </button>
+
+            </div>
+
+            <p class="disclaimer">
+                Web Intelligence peut faire des erreurs.
+                Vérifiez les informations importantes.
+            </p>
+
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- ADMINS MODAL -->
+<div class="modal" id="admins-modal">
+
+    <div class="modal-content">
+
+        <button class="close-btn" onclick="closeModals()">✕</button>
+
+        <div class="modal-icon">✦</div>
+
+        <h2>Administrateurs</h2>
+
+        <div class="admin-card">
+            <span class="admin-avatar">H</span>
+            <div>
+                <strong>HASSAN-YOUSSF QASBI</strong>
+                <small>Administrateur</small>
+            </div>
+        </div>
+
+        <div class="admin-card">
+            <span class="admin-avatar">A</span>
+            <div>
+                <strong>ABDELLAH OUADRIB</strong>
+                <small>Administrateur</small>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- SETTINGS MODAL -->
+<div class="modal" id="settings-modal">
+
+    <div class="modal-content">
+
+        <button class="close-btn" onclick="closeModals()">✕</button>
+
+        <div class="modal-icon">⚙</div>
+
+        <h2>Paramètres</h2>
+
+        <label for="name-setting">Nom utilisateur</label>
+        <input type="text" id="name-setting" placeholder="Votre nom">
+
+        <label for="accent-setting">Couleur principale</label>
+        <input type="color" id="accent-setting" value="#ffcc00">
+
+        <label for="chat-setting">Couleur des messages</label>
+        <input type="color" id="chat-setting" value="#ffdf45">
+
+        <label for="background-setting">Couleur du fond</label>
+        <input type="color" id="background-setting" value="#ffffff">
+
+        <button class="primary-btn" onclick="applySettings()">
+            Enregistrer les paramètres
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- HISTORY MODAL -->
+<div class="modal" id="history-modal">
+
+    <div class="modal-content history-content">
+
+        <button class="close-btn" onclick="closeModals()">✕</button>
+
+        <div class="modal-icon">🕘</div>
+
+        <h2>Historique</h2>
+
+        <div id="history-list"></div>
+
+    </div>
+
+</div>
+
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+
+</body>
+</html>
