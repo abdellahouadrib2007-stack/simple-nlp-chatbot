@@ -133,6 +133,7 @@ EST Khénifra – Morocco
 
 🔗 **GitHub:** [@abdellahouadrib2007-stack](https://github.com/abdellahouadrib2007-stack)
 
+💼 **LinkedIn:** [Abdellah Ouadrib](https://www.linkedin.com/in/abdellahouadrib2007-stack/)
 ---
 
 <p align="center">
