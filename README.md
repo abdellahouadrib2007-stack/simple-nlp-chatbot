@@ -1,60 +1,140 @@
-# Simple Chatbot — NLP Project
+# 🤖 Simple NLP Chatbot
 
-## Description
-This project is a simple chatbot developed using Natural Language Processing (NLP).
+<p align="center">
+  A Python-based chatbot powered by Natural Language Processing (NLP).
+</p>
 
-It uses **TF-IDF** and **Cosine Similarity** to identify the most relevant question in a predefined knowledge base and return its associated answer.
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.9%2B-blue?logo=python" />
+  <img src="https://img.shields.io/badge/Domain-NLP-orange" />
+  <img src="https://img.shields.io/badge/Status-Completed-success" />
+  <img src="https://img.shields.io/badge/Platform-Windows-lightgrey" />
+</p>
 
-The chatbot does not generate new answers. It retrieves predefined responses from a CSV file.
+---
 
-## Technologies Used
-- Python
-- Flask
-- Pandas
-- NumPy
-- Scikit-learn
-- NLTK
-- spaCy
-- HTML, CSS and JavaScript
+## 📌 About the Project
 
-## Project Structure
+**Simple NLP Chatbot** is a Python-based project designed to simulate a conversation between a user and a chatbot using Natural Language Processing techniques.
+
+The project aims to process user questions, analyze textual information, and generate relevant responses using a predefined knowledge base.
+
+## ✨ Features
+
+- Natural Language Processing (NLP).
+- Text preprocessing and normalization.
+- Question analysis and matching.
+- Knowledge-base-driven responses.
+- Web-based chatbot interface.
+- Organized and modular Python code.
+
+## 🛠️ Technologies Used
+
+- **Python** – Main programming language.
+- **NLP** – Natural Language Processing.
+- **HTML & CSS** – User interface.
+- **JavaScript** – Frontend interactions.
+- **CSV** – Knowledge base storage.
+
+## 📂 Project Structure
+
 ```text
-chatbot/
+simple-nlp-chatbot/
+│
 ├── DATA/
 │   └── knowledge_base.csv
+│
+├── RESUMER/
+│   ├── CHATBOT_SIMPLE.pdf
+│   ├── Discours_Oral_Uniquement.txt
+│   ├── EST.png
+│   └── ...
+│
 ├── Static/
 │   ├── script.js
 │   └── style.css
+│
 ├── Templates/
 │   └── index.html
+│
+├── .github/
+├── .gitignore
 ├── app.py
 ├── nlp_engine.py
 ├── requirements.txt
-├── .gitignore
 └── README.md
 ```
 
-## Installation
+## ⚙️ Installation
 
-1. Clone the repository:
-   ```bash
-   git clone YOUR_GITHUB_REPOSITORY_URL
-   ```
+### 1. Clone the repository
 
-2. Install the dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+```bash
+git clone https://github.com/abdellahouadrib2007-stack/simple-nlp-chatbot.git
+```
 
-3. Run the application:
-   ```bash
-   python app.py
-   ```
+### 2. Navigate to the project directory
 
-4. Open your browser at:
-   `http://127.0.0.1:5000`
+```bash
+cd simple-nlp-chatbot
+```
 
-## Author
-Abdellah Ouadrib
+### 3. Create a virtual environment
 
-IDIA Student — EST Khénifra
+```bash
+python -m venv .venv
+```
+
+### 4. Activate the environment
+
+**Windows:**
+
+```powershell
+.venv\Scripts\activate
+```
+
+### 5. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 6. Run the application
+
+```bash
+python app.py
+```
+
+Check the application output for the local URL.
+
+## 📊 Knowledge Base
+
+The chatbot uses a CSV knowledge base located in:
+
+`DATA/knowledge_base.csv`
+
+This file contains the questions and answers used by the chatbot.
+
+## 🎯 Project Objectives
+
+- Explore Natural Language Processing concepts.
+- Understand text preprocessing techniques.
+- Build a simple conversational system.
+- Develop a practical Python NLP application.
+- Integrate a chatbot with a web interface.
+
+## 👨‍💻 Author
+
+**Abdellah Ouadrib**
+
+Data & AI Engineering Student
+
+EST Khénifra – Morocco
+
+🔗 **GitHub:** [@abdellahouadrib2007-stack](https://github.com/abdellahouadrib2007-stack)
+
+---
+
+<p align="center">
+  ⭐ If you find this project interesting, consider giving it a star!
+</p>
