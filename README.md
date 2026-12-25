@@ -1,7 +1,7 @@
 # 🤖 Simple NLP Chatbot
 
 <p align="center">
-  A Python-based chatbot powered by Natural Language Processing (NLP).
+  **A Python-based chatbot powered by Natural Language Processing (NLP).**
 </p>
 
 <p align="center">
@@ -15,26 +15,46 @@
 
 ## 📌 About the Project
 
-**Simple NLP Chatbot** is a Python-based project designed to simulate a conversation between a user and a chatbot using Natural Language Processing techniques.
+**Simple NLP Chatbot** is a Python-based application designed to simulate conversations between users and a chatbot using Natural Language Processing techniques.
 
-The project aims to process user questions, analyze textual information, and generate relevant responses using a predefined knowledge base.
+It analyzes user questions and retrieves relevant answers from a predefined knowledge base using text processing, TF-IDF vectorization, and cosine similarity.
 
 ## ✨ Features
 
 - Natural Language Processing (NLP).
 - Text preprocessing and normalization.
-- Question analysis and matching.
+- Text similarity calculation.
+- TF-IDF vectorization.
+- Cosine similarity for question matching.
 - Knowledge-base-driven responses.
-- Web-based chatbot interface.
-- Organized and modular Python code.
+- Interactive web-based chatbot interface.
+
+## 🖥️ Screenshots
+
+### Chatbot Interface
+
+<p align="center">
+  <img src="RESUMER/chatbot-interface.jpeg" alt="Simple NLP Chatbot Interface" width="85%" />
+</p>
+
+### Chatbot Conversation
+
+<p align="center">
+  <img src="RESUMER/chatbot-conversation.jpeg" alt="Chatbot Conversation Example" width="85%" />
+</p>
 
 ## 🛠️ Technologies Used
 
-- **Python** – Main programming language.
-- **NLP** – Natural Language Processing.
-- **HTML & CSS** – User interface.
-- **JavaScript** – Frontend interactions.
-- **CSV** – Knowledge base storage.
+| Technology | Purpose |
+|---|---|
+| Python | Main programming language |
+| NLP | Natural Language Processing |
+| TF-IDF | Text vectorization |
+| Cosine Similarity | Question matching |
+| HTML | Web page structure |
+| CSS | Interface styling |
+| JavaScript | Frontend interactions |
+| CSV | Knowledge base storage |
 
 ## 📂 Project Structure
 
@@ -45,10 +65,10 @@ simple-nlp-chatbot/
 │   └── knowledge_base.csv
 │
 ├── RESUMER/
-│   ├── CHATBOT_SIMPLE.pdf
-│   ├── Discours_Oral_Uniquement.txt
-│   ├── EST.png
-│   └── ...
+│   ├── chatbot-interface.jpeg
+│   ├── chatbot-conversation.jpeg
+│   ├── chatbot-project-report.pdf
+│   └── chatbot-project-presentation.pptx
 │
 ├── Static/
 │   ├── script.js
@@ -57,7 +77,6 @@ simple-nlp-chatbot/
 ├── Templates/
 │   └── index.html
 │
-├── .github/
 ├── .gitignore
 ├── app.py
 ├── nlp_engine.py
@@ -65,7 +84,7 @@ simple-nlp-chatbot/
 └── README.md
 ```
 
-## ⚙️ Installation
+## ⚙️ Installation and Execution
 
 ### 1. Clone the repository
 
@@ -87,10 +106,10 @@ python -m venv .venv
 
 ### 4. Activate the environment
 
-**Windows:**
+**Windows PowerShell:**
 
 ```powershell
-.venv\Scripts\activate
+.\.venv\Scripts\Activate.ps1
 ```
 
 ### 5. Install dependencies
@@ -105,35 +124,42 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Check the application output for the local URL.
+Open the local URL displayed in the terminal to interact with the chatbot.
 
 ## 📊 Knowledge Base
 
-The chatbot uses a CSV knowledge base located in:
+The chatbot uses a CSV knowledge base located at:
 
 `DATA/knowledge_base.csv`
 
-This file contains the questions and answers used by the chatbot.
+It contains predefined questions and answers used to generate relevant responses.
+
+## 📚 Project Documentation
+
+Additional project documents are available in the `RESUMER/` directory:
+
+- 📄 [Project Report (PDF)](RESUMER/chatbot-project-report.pdf)
+- 📊 [Project Presentation (PowerPoint)](RESUMER/chatbot-project-presentation.pptx)
 
 ## 🎯 Project Objectives
 
 - Explore Natural Language Processing concepts.
-- Understand text preprocessing techniques.
+- Understand text preprocessing and normalization.
+- Apply TF-IDF and cosine similarity.
 - Build a simple conversational system.
 - Develop a practical Python NLP application.
-- Integrate a chatbot with a web interface.
+- Integrate NLP techniques into a web interface.
 
 ## 👨‍💻 Author
 
 **Abdellah Ouadrib**
 
-Data & AI Engineering Student
-
+Data & AI Engineering Student  
 EST Khénifra – Morocco
 
-🔗 **GitHub:** [@abdellahouadrib2007-stack](https://github.com/abdellahouadrib2007-stack)
+- 🔗 **GitHub:** [@abdellahouadrib2007-stack](https://github.com/abdellahouadrib2007-stack)
+- 💼 **LinkedIn:** [Abdellah Ouadrib](https://www.linkedin.com/in/abdellahouadrib2007-stack/)
 
-💼 **LinkedIn:** [Abdellah Ouadrib](https://www.linkedin.com/in/abdellahouadrib2007-stack/)
 ---
 
 <p align="center">
